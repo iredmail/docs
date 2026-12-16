@@ -14,6 +14,7 @@
 ## ChangeLog
 
 - Nov 27, 2026: initial publish.
+- Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.
 
 ## General (All backends should apply these changes)
 
@@ -26,6 +27,60 @@ so that you can know which version of iRedMail you're running. For example:
 ```
 1.8.12
 ```
+
+### [SECURITY] Restrict Dovecot master socket permissions
+
+iRedMail 1.8.11 and earlier ship world-writable (`0666`) Dovecot master
+sockets. Please restrict them to the intended service accounts:
+
+- `auth-master`: `vmail:vmail 0660`, for both Dovecot 2.3 and 2.4.
+- `imap-master`: `dovecot:dovecot 0600`, for Dovecot 2.4 only. This is a
+  trusted file-descriptor passing interface used by `imap-hibernate`.
+
+The Dovecot config file is `/etc/dovecot/dovecot.conf` on Linux, and
+`/usr/local/etc/dovecot/dovecot.conf` on FreeBSD and OpenBSD. Back it up before
+modifying (on FreeBSD and OpenBSD, replace `/etc/dovecot` by
+`/usr/local/etc/dovecot` in this command):
+
+```
+cp /etc/dovecot/dovecot.conf{,.bak}
+```
+
+#### Update `auth-master` (all Dovecot versions)
+
+Find the `unix_listener auth-master` block in `service auth` and set its mode
+to `0660`:
+
+```
+unix_listener auth-master {
+    user = vmail
+    group = vmail
+    mode = 0660
+}
+```
+
+#### Update `imap-master` (Dovecot 2.4 only)
+
+Find the `unix_listener imap-master` block in `service imap` and update its
+owner, group, and mode:
+
+```
+unix_listener imap-master {
+    user = dovecot
+    group = dovecot
+    mode = 0600
+}
+```
+
+Validate the Dovecot config and restart the service:
+
+```
+doveconf -n
+systemctl restart dovecot
+```
+
+On FreeBSD, run `service dovecot restart` instead. On OpenBSD, run
+`rcctl restart dovecot`.
 
 ### [SECURITY] Fix Nginx config files for Roundcube webmail
 

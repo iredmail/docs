@@ -29,6 +29,11 @@
 <li><a href="#changelog">ChangeLog</a></li>
 <li><a href="#general-all-backends-should-apply-these-changes">General (All backends should apply these changes)</a><ul>
 <li><a href="#update-etciredmail-release-with-new-iredmail-version-number">Update /etc/iredmail-release with new iRedMail version number</a></li>
+<li><a href="#security-restrict-dovecot-master-socket-permissions">[SECURITY] Restrict Dovecot master socket permissions</a><ul>
+<li><a href="#update-auth-master-all-dovecot-versions">Update auth-master (all Dovecot versions)</a></li>
+<li><a href="#update-imap-master-dovecot-24-only">Update imap-master (Dovecot 2.4 only)</a></li>
+</ul>
+</li>
 <li><a href="#security-fix-nginx-config-files-for-roundcube-webmail">[SECURITY] Fix Nginx config files for Roundcube webmail</a><ul>
 <li><a href="#update-etcnginxtemplatesroundcubetmpl">Update /etc/nginx/templates/roundcube.tmpl</a></li>
 <li><a href="#update-etcnginxtemplatesroundcube-subdomaintmpl">Update /etc/nginx/templates/roundcube-subdomain.tmpl</a></li>
@@ -47,6 +52,7 @@
 <h2 id="changelog">ChangeLog</h2>
 <ul>
 <li>Nov 27, 2026: initial publish.</li>
+<li>Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.</li>
 </ul>
 <h2 id="general-all-backends-should-apply-these-changes">General (All backends should apply these changes)</h2>
 <h3 id="update-etciredmail-release-with-new-iredmail-version-number">Update <code>/etc/iredmail-release</code> with new iRedMail version number</h3>
@@ -55,6 +61,44 @@ installation, it's recommended to update this file after you upgraded iRedMail,
 so that you can know which version of iRedMail you're running. For example:</p>
 <pre><code>1.8.12
 </code></pre>
+<h3 id="security-restrict-dovecot-master-socket-permissions">[SECURITY] Restrict Dovecot master socket permissions</h3>
+<p>iRedMail 1.8.11 and earlier ship world-writable (<code>0666</code>) Dovecot master
+sockets. Please restrict them to the intended service accounts:</p>
+<ul>
+<li><code>auth-master</code>: <code>vmail:vmail 0660</code>, for both Dovecot 2.3 and 2.4.</li>
+<li><code>imap-master</code>: <code>dovecot:dovecot 0600</code>, for Dovecot 2.4 only. This is a
+  trusted file-descriptor passing interface used by <code>imap-hibernate</code>.</li>
+</ul>
+<p>The Dovecot config file is <code>/etc/dovecot/dovecot.conf</code> on Linux, and
+<code>/usr/local/etc/dovecot/dovecot.conf</code> on FreeBSD and OpenBSD. Back it up before
+modifying (on FreeBSD and OpenBSD, replace <code>/etc/dovecot</code> by
+<code>/usr/local/etc/dovecot</code> in this command):</p>
+<pre><code>cp /etc/dovecot/dovecot.conf{,.bak}
+</code></pre>
+<h4 id="update-auth-master-all-dovecot-versions">Update <code>auth-master</code> (all Dovecot versions)</h4>
+<p>Find the <code>unix_listener auth-master</code> block in <code>service auth</code> and set its mode
+to <code>0660</code>:</p>
+<pre><code>unix_listener auth-master {
+    user = vmail
+    group = vmail
+    mode = 0660
+}
+</code></pre>
+<h4 id="update-imap-master-dovecot-24-only">Update <code>imap-master</code> (Dovecot 2.4 only)</h4>
+<p>Find the <code>unix_listener imap-master</code> block in <code>service imap</code> and update its
+owner, group, and mode:</p>
+<pre><code>unix_listener imap-master {
+    user = dovecot
+    group = dovecot
+    mode = 0600
+}
+</code></pre>
+<p>Validate the Dovecot config and restart the service:</p>
+<pre><code>doveconf -n
+systemctl restart dovecot
+</code></pre>
+<p>On FreeBSD, run <code>service dovecot restart</code> instead. On OpenBSD, run
+<code>rcctl restart dovecot</code>.</p>
 <h3 id="security-fix-nginx-config-files-for-roundcube-webmail">[SECURITY] Fix Nginx config files for Roundcube webmail</h3>
 <p>Nginx config files shipped in iRedMail 1.8.11 and earlier releases allow
 clients to download arbitrary files (including PHP source code) under
