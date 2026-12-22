@@ -7,6 +7,7 @@ __iRedMail Enterprise Edition (EE)__ {: #ee }
 - [Install EE](./install.ee.html)
     - [Use a Remote MySQL/MariaDB server as backend database](./ee.remote.mysql.html)
 - Migrate:
+    - [Migrate to a new EE server](./ee.to.ee.mariadb.html)
     - [Migrate from iRedMail](./iredmail.to.ee.html)
     - [Migrate from iRedMail Easy](./easy.to.ee.html)
 - [Upgrade EE](./upgrade.ee.html)
