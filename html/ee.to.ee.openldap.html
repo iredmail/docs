@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+        <title>Migrate iRedMail Enterprise Edition to a new server (OpenLDAP backend)</title>
+        <link rel="stylesheet" type="text/css" href="./css/markdown.css" />
+    </head>
+    <body>
+
+    <div id="navigation">
+    <a href="https://www.iredmail.org" target="_blank">
+        <img alt="iRedMail web site"
+             src="./images/logo-iredmail.png"
+             style="vertical-align: middle; height: 30px;"
+             />&nbsp;
+        <span>iRedMail</span>
+    </a>
+    &nbsp;&nbsp;//&nbsp;&nbsp;<a href="./index.html">Document Index</a></div><h1 id="migrate-iredmail-enterprise-edition-to-a-new-server-openldap-backend">Migrate iRedMail Enterprise Edition to a new server (OpenLDAP backend)</h1>
+<div class="toc">
+<ul>
+<li><a href="#migrate-iredmail-enterprise-edition-to-a-new-server-openldap-backend">Migrate iRedMail Enterprise Edition to a new server (OpenLDAP backend)</a><ul>
+<li><a href="#summary">Summary</a></li>
+<li><a href="#requirements">Requirements</a></li>
+<li><a href="#before-migration">Before migration</a></li>
+<li><a href="#step-1-upgrade-ee-on-old-server">Step 1: Upgrade EE on OLD server</a></li>
+<li><a href="#step-2-install-ee-on-new-server">Step 2: Install EE on NEW server</a></li>
+<li><a href="#step-3-export-sql-databases-and-ldap-data-on-old-server">Step 3: Export SQL databases and LDAP data on OLD server</a></li>
+<li><a href="#step-4-import-sql-databases-on-new-server">Step 4: Import SQL databases on NEW server</a></li>
+<li><a href="#step-5-copy-mailboxes-and-application-data">Step 5: Copy mailboxes and application data</a></li>
+<li><a href="#step-6-copy-custom-settings-ssl-cert-and-ee-settings-database">Step 6: Copy custom settings, SSL cert and EE settings database</a></li>
+<li><a href="#step-7-restore-openldap-data-on-new-server">Step 7: Restore OpenLDAP data on NEW server</a></li>
+<li><a href="#step-8-stop-old-mail-services-and-sync-new-emails">Step 8: Stop OLD mail services and sync new emails</a></li>
+<li><a href="#step-9-reload-settings-and-re-perform-full-deployment">Step 9: Reload settings and re-perform full deployment</a></li>
+<li><a href="#step-10-post-migration-tasks">Step 10: Post-migration tasks</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>This is still a DRAFT document, it may miss some other important changes.</p>
+</div>
+<div class="admonition attention">
+<p class="admonition-title">Attention</p>
+<p>This tutorial is for the OpenLDAP backend. For other backends, see <a href="./ee.to.ee.mariadb.html">MariaDB</a> and <a href="./ee.to.ee.pgsql.html">PostgreSQL</a>.</p>
+</div>
+<h2 id="summary">Summary</h2>
+<ol>
+<li>A week or a few days before migration, we recommend adding the NEW server as
+   a backup MX in DNS.</li>
+<li>Upgrade EE to the latest version on the OLD server.</li>
+<li>Install the latest EE release on a clean NEW server with the same components,
+   same first mail domain and same LDAP suffix.</li>
+<li>Export SQL databases and LDAP data on the OLD server and copy exported files
+   to the NEW server.</li>
+<li>Import SQL databases on the NEW server.</li>
+<li>Copy mailboxes, application data, custom settings, SSL certificate, EE
+   settings database and LDAP bind credentials from OLD to NEW.</li>
+<li>Restore LDAP data on the NEW server.</li>
+<li>Stop <code>nginx</code>, <code>postfix</code> and <code>dovecot</code> on the OLD server, then sync mailboxes
+   again to the NEW server.</li>
+<li>Start EE and re-perform full deployment on the NEW server.</li>
+<li>Verify the NEW server and update license and DNS records if needed.</li>
+</ol>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>This migration procedure is for the OpenLDAP backend. For other backends, see <a href="./ee.to.ee.mariadb.html">MariaDB</a> and <a href="./ee.to.ee.pgsql.html">PostgreSQL</a>.</li>
+<li>Both OLD and NEW servers run the same latest EE release.</li>
+<li>Both servers use OpenLDAP as backend database with the same LDAP suffix.</li>
+<li>Root access on both servers.</li>
+<li><code>rsync</code> is installed on both servers.<ul>
+<li>Commands below use <code>rsync</code> over SSH to copy files from the OLD server to
+  the NEW server as the <code>root</code> user.</li>
+<li>Key-based authentication is recommended.</li>
+<li>The commands use SSH port <code>22</code>; replace the user and port with your actual
+  values if different.</li>
+</ul>
+</li>
+</ul>
+<h2 id="before-migration">Before migration</h2>
+<ul>
+<li>We recommend practicing the migration on a test server (e.g. a virtual machine)
+  until you are familiar with the procedure and details before performing the
+  real migration.</li>
+<li>Always back up the OLD server before starting.</li>
+<li>Perform the migration during a maintenance window. Stop <code>iredmail</code> before
+  copying EE settings, and stop <code>nginx</code>, <code>postfix</code> and <code>dovecot</code> on the OLD
+  server before the final mailbox sync.</li>
+</ul>
+<p>We recommend adding the NEW server to DNS as a backup MX record a week or a few
+days before migration, with a higher preference value than the OLD server
+(primary MX), and ensuring its hostname resolves to the NEW server IP address.
+Sender servers may cache DNS records and take time to refresh them after DNS
+changes; adding the backup MX early gives them time to learn the NEW server
+before cutover.</p>
+<h2 id="step-1-upgrade-ee-on-old-server">Step 1: Upgrade EE on OLD server</h2>
+<p>Upgrade EE to the latest version on the OLD server and complete the upgrade:
+<a href="./upgrade.ee.html">Upgrade EE</a>.</p>
+<h2 id="step-2-install-ee-on-new-server">Step 2: Install EE on NEW server</h2>
+<p>Follow <a href="./install.ee.html">Install EE</a> to install the latest EE release on a
+clean NEW server.</p>
+<ul>
+<li>You can request a free one-month trial license to complete installation on the
+  NEW server. Replace it with your purchased license after migration.</li>
+<li>Select OpenLDAP as backend database.</li>
+<li>Select the same components as on the OLD server.</li>
+<li>Use the same first mail domain name as on the OLD server.</li>
+<li>Use the same LDAP suffix as on the OLD server.</li>
+<li>Do not make any changes after EE is installed, including adding mail accounts
+  or changing server settings.</li>
+</ul>
+<p>After EE is installed, stop <code>nginx</code>, <code>postfix</code> and <code>dovecot</code> services on the NEW
+server:</p>
+<pre><code>systemctl stop nginx postfix dovecot
+</code></pre>
+<h2 id="step-3-export-sql-databases-and-ldap-data-on-old-server">Step 3: Export SQL databases and LDAP data on OLD server</h2>
+<p>Even with OpenLDAP backend, EE stores application data in MariaDB databases. Run
+commands below as <code>root</code> on the OLD server to export all MariaDB databases except
+<code>mysql</code>, then dump OpenLDAP data:</p>
+<pre><code>mkdir -p /root/ee-migration
+mysql --defaults-file=/root/.my.cnf -NBe &quot;SHOW DATABASES&quot; \
+    | grep -Ev '^(information_schema|performance_schema|mysql|sys)$' \
+    | while read -r db; do
+        mysqldump --defaults-file=/root/.my.cnf \
+            --single-transaction --routines --triggers \
+            --databases &quot;${db}&quot; &gt; &quot;/root/ee-migration/${db}.sql&quot;
+    done
+
+bash /var/vmail/backup/backup_openldap.sh
+ldif_file=&quot;$(ls -t /var/vmail/backup/ldap/*/*/*.ldif.bz2 | head -1)&quot;
+bunzip2 -c &quot;${ldif_file}&quot; &gt; /root/ee-migration/ldap.ldif
+</code></pre>
+<p>Copy exported SQL files to the NEW server:</p>
+<pre><code>rsync -av -e &quot;ssh -p 22&quot; /root/ee-migration/ root@NEW_SERVER:/root/ee-migration/
+</code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> (hostname or IP address of the NEW server) and
+SSH port <code>22</code> with your actual values.</p>
+<h2 id="step-4-import-sql-databases-on-new-server">Step 4: Import SQL databases on NEW server</h2>
+<p>Stop <code>iredmail</code> service on the NEW server, then import all exported SQL files:</p>
+<pre><code>systemctl stop iredmail
+for sql_file in /root/ee-migration/*.sql; do
+    mysql --defaults-file=/root/.my.cnf &lt; &quot;${sql_file}&quot;
+done
+</code></pre>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Do not import the SQL database named <code>mysql</code>. It contains SQL usernames and
+passwords of the OLD server, which are different from those on the NEW
+server. Restoring it will break SQL authentication for almost all services.</p>
+</div>
+<p>DKIM keys are stored in SQL table <code>vmail.dkim</code>, so there is no need to
+re-create DKIM keys or update DKIM DNS records.</p>
+<h2 id="step-5-copy-mailboxes-and-application-data">Step 5: Copy mailboxes and application data</h2>
+<p>Run <code>rsync</code> as <code>root</code> on the OLD server to copy everything under <code>/var/vmail/</code>
+to the NEW server.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If your data is stored in a different directory, replace <code>/var/vmail/</code> with
+the actual path. Both source and destination paths must end with <code>/</code>.
+A trailing slash on the source copies the contents of the directory; without
+it, <code>rsync</code> copies the directory itself and creates an extra directory level
+at the destination. For the destination path, the trailing slash makes the
+target directory explicit.</p>
+</div>
+<pre><code>rsync -av --numeric-ids --owner --group --perms --times -e &quot;ssh -p 22&quot; \
+    /var/vmail/ root@NEW_SERVER:/var/vmail/
+</code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
+<p>This copies mailboxes and other application data such as Sieve rules and mlmmj
+data. EE creates system accounts with fixed UIDs and GIDs, so even different
+Linux distributions have the same UIDs and GIDs for the same system accounts,
+and ownership is preserved correctly.</p>
+<h2 id="step-6-copy-custom-settings-ssl-cert-and-ee-settings-database">Step 6: Copy custom settings, SSL cert and EE settings database</h2>
+<p>These data are stored under <code>/opt/iredmail/</code> on the OLD server:</p>
+<ul>
+<li><code>/opt/iredmail/custom/</code>: custom settings.</li>
+<li><code>/opt/iredmail/conf/</code>: EE settings database (<code>settings.db</code>), version file and
+  brand files.<ul>
+<li>Make sure <code>iredmail</code> service is stopped on the OLD server before copying.
+  Otherwise the copied <code>settings.db</code> may fail to open on the NEW server,
+  causing <code>iredmail</code> service to fail to start.</li>
+</ul>
+</li>
+<li><code>/opt/iredmail/ssl/</code>: SSL certificate and key.<ul>
+<li>If the certificate was requested with
+  <a href="./ee.cert.html">the built-in SSL certificate manager</a>, the certificate and
+  private key are stored in the EE settings SQLite database
+  (<code>/opt/iredmail/conf/settings.db</code>).</li>
+</ul>
+</li>
+<li><code>/opt/iredmail/bin/</code>: helper scripts.</li>
+</ul>
+<p>Run commands below as <code>root</code> on the OLD server to stop <code>iredmail</code> and copy
+<code>/opt/iredmail/</code> to the NEW server.</p>
+<div class="admonition attention">
+<p class="admonition-title">Attention</p>
+<p>Stopping <code>iredmail</code> service does not affect mail services such as POP3/IMAP,
+SMTP, Roundcube and SOGo.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Do not copy the entire <code>/root/.iredmail/kv/</code> directory from the OLD server.
+It stores SQL and LDAP passwords generated on the OLD server, and the NEW
+server must keep its own SQL and LDAP root passwords.</p>
+</div>
+<pre><code>systemctl stop iredmail
+rsync -av --numeric-ids --owner --group --perms --times -e &quot;ssh -p 22&quot; \
+    /opt/iredmail/ root@NEW_SERVER:/opt/iredmail/
+</code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
+<p>The OpenLDAP entries <code>cn=vmail</code> and <code>cn=vmailadmin</code> restored in Step 7 contain
+the password hashes from the OLD server. Copy only these 4 files from OLD to NEW
+so service configs use matching passwords:</p>
+<pre><code>rsync -av --numeric-ids --owner --group --perms --times -e &quot;ssh -p 22&quot; \
+    /root/.iredmail/kv/ldap_vmail_password \
+    /root/.iredmail/kv/ldap_vmail_password_hash \
+    /root/.iredmail/kv/ldap_vmailadmin_password \
+    /root/.iredmail/kv/ldap_vmailadmin_password_hash \
+    root@NEW_SERVER:/root/.iredmail/kv/
+</code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
+<h2 id="step-7-restore-openldap-data-on-new-server">Step 7: Restore OpenLDAP data on NEW server</h2>
+<p>Run commands below as <code>root</code> on the NEW server. The <code>iredmail</code> service is already
+stopped. Stop <code>slapd</code>, remove the current OpenLDAP database files, initialize the
+database, import the exported LDIF file, fix data ownership, and start <code>slapd</code>:</p>
+<pre><code>slapd_conf=&quot;/etc/openldap/slapd.conf&quot;
+ldap_data_dir=&quot;$(awk '$1==&quot;directory&quot; {print $2; exit}' &quot;${slapd_conf}&quot;)&quot;
+systemctl stop slapd
+rm -rf &quot;${ldap_data_dir:?}&quot;/*
+systemctl start slapd
+systemctl stop slapd
+slapadd -f &quot;${slapd_conf}&quot; -l /root/ee-migration/ldap.ldif
+chown -R ldap:ldap &quot;${ldap_data_dir}&quot;
+systemctl start slapd
+</code></pre>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>On Debian/Ubuntu, use <code>/etc/ldap/slapd.conf</code> as <code>slapd_conf</code> and
+<code>openldap:openldap</code> in <code>chown</code>.</p>
+</div>
+<h2 id="step-8-stop-old-mail-services-and-sync-new-emails">Step 8: Stop OLD mail services and sync new emails</h2>
+<p>Run commands below as <code>root</code> on the OLD server. The <code>iredmail</code> service was already
+stopped in Step 6. Stop <code>nginx</code>, <code>postfix</code> and <code>dovecot</code>, then sync <code>/var/vmail/</code>
+again to copy any new emails received after Step 5.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<ul>
+<li>While these services are stopped, mail users cannot access their mailboxes
+  and the mail server cannot receive new emails. The SMTP protocol is designed
+  with automatic retry, so remote mail servers retry delivery automatically
+  and no new emails will be lost.</li>
+<li>Be careful: <code>--delete</code> is added to the <code>rsync</code> command in this step. It
+  removes files under <code>/var/vmail/</code> on the NEW server that do not exist on
+  the OLD server, so the NEW server data exactly matches the OLD server.</li>
+</ul>
+</div>
+<div class="admonition attention">
+<p class="admonition-title">Attention</p>
+<p>This is an incremental sync that only copies new emails received after
+Step 5, so it takes much less time than the initial full copy.</p>
+</div>
+<pre><code>systemctl stop nginx postfix dovecot
+rsync -av --numeric-ids --owner --group --perms --times --delete -e &quot;ssh -p 22&quot; \
+    /var/vmail/ root@NEW_SERVER:/var/vmail/
+</code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
+<h2 id="step-9-reload-settings-and-re-perform-full-deployment">Step 9: Reload settings and re-perform full deployment</h2>
+<p>Start <code>iredmail</code>, <code>nginx</code>, <code>dovecot</code> and <code>postfix</code> services on the NEW server to
+reload the copied settings under <code>/opt/iredmail/conf/</code>:</p>
+<pre><code>systemctl start iredmail nginx dovecot postfix
+</code></pre>
+<p>Login to the EE web UI on the NEW server (default
+<code>https://&lt;NEW_SERVER&gt;/admin/</code>) as the global admin account used on the OLD
+server. The SQL databases and LDAP data were restored, so the global admin
+account and password are the same as on the OLD server.</p>
+<p>Click <code>Deployments</code> on left sidebar, then click <code>Re-perform full deployment</code> to
+apply custom settings and regenerate all config files.</p>
+<h2 id="step-10-post-migration-tasks">Step 10: Post-migration tasks</h2>
+<ul>
+<li>If you installed EE with a trial license, click the <code>License</code> button in the
+  top-right corner and replace it with your purchased license key.</li>
+<li>If the NEW server uses a new IP address, update the DNS records (A/AAAA, MX,
+  SPF, PTR, etc.) to point to it. DKIM DNS records do not need changes.</li>
+<li>Before shutting down the OLD server, verify account login, Webmail, incoming
+  and outgoing emails, and mail queue on the NEW server. Keep the OLD server
+  offline after cutover to avoid split mail delivery.</li>
+</ul>
+<p>That's all.</p><div class="footer">
+    <p style="text-align: center; color: grey;">All documents are available in <a href="https://github.com/iredmail/docs/">GitHub repository</a>, and published under <a href="http://creativecommons.org/licenses/by-nd/3.0/us/" target="_blank">Creative Commons</a> license. You can <a href="https://github.com/iredmail/docs/archive/master.zip">download the latest version</a> for offline reading. If you found something wrong, please do <a href="https://www.iredmail.org/contact.html">contact us</a> to fix it.</p>
+</div></body></html>

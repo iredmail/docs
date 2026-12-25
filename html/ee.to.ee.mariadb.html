@@ -2,7 +2,7 @@
 <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-        <title>Migrate iRedMail Enterprise Edition to a new server</title>
+        <title>Migrate iRedMail Enterprise Edition to a new server (MariaDB backend)</title>
         <link rel="stylesheet" type="text/css" href="./css/markdown.css" />
     </head>
     <body>
@@ -15,10 +15,10 @@
              />&nbsp;
         <span>iRedMail</span>
     </a>
-    &nbsp;&nbsp;//&nbsp;&nbsp;<a href="./index.html">Document Index</a></div><h1 id="migrate-iredmail-enterprise-edition-to-a-new-server">Migrate iRedMail Enterprise Edition to a new server</h1>
+    &nbsp;&nbsp;//&nbsp;&nbsp;<a href="./index.html">Document Index</a></div><h1 id="migrate-iredmail-enterprise-edition-to-a-new-server-mariadb-backend">Migrate iRedMail Enterprise Edition to a new server (MariaDB backend)</h1>
 <div class="toc">
 <ul>
-<li><a href="#migrate-iredmail-enterprise-edition-to-a-new-server">Migrate iRedMail Enterprise Edition to a new server</a><ul>
+<li><a href="#migrate-iredmail-enterprise-edition-to-a-new-server-mariadb-backend">Migrate iRedMail Enterprise Edition to a new server (MariaDB backend)</a><ul>
 <li><a href="#summary">Summary</a></li>
 <li><a href="#requirements">Requirements</a></li>
 <li><a href="#before-migration">Before migration</a></li>
@@ -34,6 +34,10 @@
 </ul>
 </li>
 </ul>
+</div>
+<div class="admonition attention">
+<p class="admonition-title">Attention</p>
+<p>This tutorial is for the MariaDB backend. For other backends, see <a href="./ee.to.ee.pgsql.html">PostgreSQL</a> and <a href="./ee.to.ee.openldap.html">OpenLDAP</a>.</p>
 </div>
 <h2 id="summary">Summary</h2>
 <ol>
@@ -54,6 +58,7 @@
 </ol>
 <h2 id="requirements">Requirements</h2>
 <ul>
+<li>This migration procedure is for the MariaDB backend. For other backends, see <a href="./ee.to.ee.pgsql.html">PostgreSQL</a> and <a href="./ee.to.ee.openldap.html">OpenLDAP</a>.</li>
 <li>Both OLD and NEW servers run the same latest EE release.</li>
 <li>Root access on both servers.</li>
 <li><code>rsync</code> is installed on both servers.<ul>
@@ -67,6 +72,9 @@
 </ul>
 <h2 id="before-migration">Before migration</h2>
 <ul>
+<li>We recommend practicing the migration on a test server (e.g. a virtual machine)
+  until you are familiar with the procedure and details before performing the
+  real migration.</li>
 <li>Always back up the OLD server before starting.</li>
 <li>Perform the migration during a maintenance window. Stop <code>iredmail</code> before
   copying EE settings, and stop <code>nginx</code>, <code>postfix</code> and <code>dovecot</code> on the OLD
@@ -111,7 +119,8 @@ mysql --defaults-file=/root/.my.cnf -NBe &quot;SHOW DATABASES&quot; \
 <p>Copy exported SQL files to the NEW server:</p>
 <pre><code>rsync -av -e &quot;ssh -p 22&quot; /root/ee-migration/ root@NEW_SERVER:/root/ee-migration/
 </code></pre>
-<p>Replace <code>NEW_SERVER</code> with the hostname or IP address of the NEW server.</p>
+<p>Remember to replace <code>NEW_SERVER</code> (hostname or IP address of the NEW server) and
+SSH port <code>22</code> with your actual values.</p>
 <h2 id="step-4-import-sql-databases-on-new-server">Step 4: Import SQL databases on NEW server</h2>
 <p>Stop <code>iredmail</code> service on the NEW server, then import all exported SQL files:</p>
 <pre><code>systemctl stop iredmail
@@ -142,6 +151,7 @@ target directory explicit.</p>
 <pre><code>rsync -av --numeric-ids --owner --group --perms --times -e &quot;ssh -p 22&quot; \
     /var/vmail/ root@NEW_SERVER:/var/vmail/
 </code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
 <p>This copies mailboxes and other application data such as Sieve rules and mlmmj
 data. EE creates system accounts with fixed UIDs and GIDs, so even different
 Linux distributions have the same UIDs and GIDs for the same system accounts,
@@ -183,6 +193,7 @@ passwords generated during installation.</p>
 rsync -av --numeric-ids --owner --group --perms --times -e &quot;ssh -p 22&quot; \
     /opt/iredmail/ root@NEW_SERVER:/opt/iredmail/
 </code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
 <h2 id="step-7-stop-old-mail-services-and-sync-new-emails">Step 7: Stop OLD mail services and sync new emails</h2>
 <p>Run commands below as <code>root</code> on the OLD server. The <code>iredmail</code> service was already
 stopped in Step 6. Stop <code>nginx</code>, <code>postfix</code> and <code>dovecot</code>, then sync <code>/var/vmail/</code>
@@ -208,6 +219,7 @@ Step 5, so it takes much less time than the initial full copy.</p>
 rsync -av --numeric-ids --owner --group --perms --times --delete -e &quot;ssh -p 22&quot; \
     /var/vmail/ root@NEW_SERVER:/var/vmail/
 </code></pre>
+<p>Remember to replace <code>NEW_SERVER</code> and SSH port <code>22</code> with your actual values.</p>
 <h2 id="step-8-reload-settings-and-re-perform-full-deployment">Step 8: Reload settings and re-perform full deployment</h2>
 <p>Start <code>iredmail</code>, <code>nginx</code>, <code>dovecot</code> and <code>postfix</code> services on the NEW server to
 reload the copied settings under <code>/opt/iredmail/conf/</code>:</p>

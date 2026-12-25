@@ -1,12 +1,8 @@
 # ChangeLog of iRedMail Enterprise Edition
 
-!!! attention
-
-    - iRedMail team recommends [iRedMail Enterprise Edition](https://www.iredmail.org/ee.html) for deploying new email server.
-    - Check out the lightweight on-premises email archiving software developed by iRedMail team: [Spider Email Archiver](https://spiderd.io/).
-
 | Version | Release Date ||
 |---|---|---|
+| [v1.9.0](#v1.9.0) | 2026-12-25 | Security fixes: Golang v1.27.5, Adminer 6.3.3, and multiple security hardening fixes. |
 | [v1.8.7](#v1.8.7) | 2026-11-23 | Security fixes: Roundcube v1.7.7, Golang v1.27.4. |
 | [v1.8.6](#v1.8.6) | 2026-11-09 | Security fixes: Roundcube v1.7.6, SOGo 5.12.13, Golang v1.27.3. |
 | [v1.8.5](#v1.8.5) | 2026-10-19 | Roundcube 1.7.5 security fix. |
@@ -50,6 +46,265 @@
 - [Best Practice](https://docs.iredmail.org/ee.best.practice.html)
 - [Replicate mail accounts from Microsoft Active Directory](./ee.ad.html)
 - [Use a Remote MySQL/MariaDB server as backend database](./ee.remote.mysql.html)
+- Migrate to a new EE server:
+    - [MariaDB backend](./ee.to.ee.mariadb.html)
+    - [PostgreSQL backend](./ee.to.ee.pgsql.html)
+    - [OpenLDAP backend](./ee.to.ee.openldap.html).
+
+## v1.9.0, Dec 25, 2026 {: #v1.9.0 }
+
+- Built with Golang v1.27.5, which includes security fixes in the standard
+  library. See <https://go.dev/doc/devel/release#go1.27.5> for details.
+- Security fixes:
+    - Update Adminer (6.3.3).
+    - [web] Hardened session handling to prevent session fixation.
+    - [web] Improved permission checks for domain ownership verification and
+      alias migration.
+    - [nginx] Hardened access rules for Roundcube static files and sensitive
+      files.
+      Thanks to Florian Klug-Göri (florian.st.klug@) for the report.
+    - [dovecot] Restricted access to internal service sockets.
+      Reported by Muhammad Subhan.
+    - [dovecot] Hardened permissions of configuration files and backups that
+      contain sensitive credentials.
+    - [milter] Hardened permissions of migration scripts and temporary files
+      that may contain sensitive information.
+    - [playbooks] Hardened permissions of temporary files that may contain
+      sensitive information.
+    - [sogo] Hardened permissions of credential files and their backups.
+    - [openldap] Improved LDAP access controls for self-service account updates.
+      Supported self-service password, forwarding, and personal preference
+      updates remain available.
+
+- Breaking changes:
+    - Removed support for Debian 11 (bullseye).
+        - The PHP version shipped by Debian 11 (PHP 7.4) is too old.
+        - Debian 11 reached end of life on 2026-08-31 (end of LTS), it no longer
+          receives security updates.
+        - Please upgrade to Debian 12 or later as soon as possible. After the
+          upgrade, login to EE web UI as global admin, then click
+          `Deployments` -> `Re-perform full deployment` to regenerate
+          configuration files for Debian 12.
+    - Ubuntu 20.04 support will be removed in the next release.
+        - Please upgrade to Ubuntu 22.04 as soon as possible, preferably
+          Ubuntu 24.04. After the upgrade, login to EE web UI as global admin,
+          then click `Deployments` -> `Re-perform full deployment` to
+          regenerate configuration files for the new OS release.
+
+- API changes:
+    - Query parameter `ip` has been removed from `GET /api/f2b/banned`, use
+      `keyword` instead.
+
+- Self Update:
+    - EE v1.9.0 adds built-in self-update for non-container installations.
+      When the license server reports that a new EE version is available, a
+      "New version is available" banner is displayed at the top of admin pages.
+      Clicking the `Upgrade` button and then `Apply` updates the binary,
+      restarts EE, and automatically runs the upgrade playbook to upgrade
+      software and regenerate configuration files. There is no need to
+      manually download and replace the binary from the command line.
+
+- New Feature:
+    - [web] Advanced search filters on the `SMTP Sessions` page, including
+      exact and wildcard matching and clear-filter controls.
+    - [milter] Automatically expand the SPF records of configured sender
+      domains into greylisting IP/CIDR whitelists and refresh them every two
+      hours. Existing iRedAPD greylisting whitelist domains are migrated
+      during upgrade. Whitelist domains can be managed on the
+      `Anti Spam/Virus` -> `Greylisting` page with add/remove actions and
+      paginated search.
+    - [ad] Replicate per-user alias addresses from a configurable LDAP
+      attribute of an account resource. Disabled by default.
+
+- Improvements:
+    - [nginx/dovecot] Modernize the default TLS configuration. TLS 1.2 now
+      uses only ECDHE cipher suites with AEAD (ChaCha20-Poly1305 or AES-GCM)
+      for both RSA and ECDSA certificates. This removes legacy CBC suites,
+      reducing exposure to CBC padding-oracle implementation flaws, and
+      finite-field DHE suites, reducing handshake and DH-parameter maintenance
+      overhead while preserving forward secrecy.
+      ECDHE groups are explicitly set to X25519, P-256 and P-384 on all
+      supported systems, providing consistent, widely supported defaults for
+      Nginx and Dovecot instead of relying on library-specific group selection.
+      Clients which support only the removed cipher suites or other ECDH groups
+      must add support for the new defaults to connect.
+    - [netdata] Disable more unused plugins by default.
+    - [amavisd] Remove deprecated variable `$sa_spam_modifies_subj`.
+      Thanks to Marc Adank.
+    - [fail2ban] Hardened bundled fail2ban management scripts.
+    - [dovecot] Set `process_limit = 0` for the Dovecot `fts-xapian` indexer
+      worker, as required by fts-xapian.
+    - [web] Able to set per-user sender identities. The iRedAPD
+      `ALLOWED_LOGIN_MISMATCH_SENDERS` setting cannot be migrated automatically;
+      administrators must manually migrate it to per-user sender identities.
+    - [web] Alias addresses on user and mailing list profile pages are now
+      managed in a table with per-address removal, and new addresses are added
+      through the `Add alias addresses` dialog. Alias addresses managed by the
+      global admin are shown as read-only.
+    - [web] Allow enabling and disabling domain and mailing list on account list
+      pages by clicking the account status icon.
+    - [web] Banned IP addresses page: able to search banned IP addresses by
+      keyword (IP address, hostname or country, case-insensitive), and
+      "Unban all matched IPs" only unbans the matched addresses.
+    - [web] Allow specifying a custom DNS server (address, port, timeout) for
+      domain DNS queries.
+    - [web] Show `Secure connection` status of the LDAP server on the account
+      resource list page.
+    - [web] Reversed the toggle logic of several options, default is now Enable
+      (was Disable):
+        - `Server Settings` -> `IMAP / POP3 Services`:
+            - `Do not create default IMAP folders` -> `Create default IMAP folders`
+        - `Server Settings` -> `SOGo Groupware`:
+            - `Disallow users to change passwords` -> `Allow users to change passwords`
+        - `Anti Spam/Virus` -> `Spam/Virus Scanning`
+            - `Disable spam scanning` -> `Enable spam scanning`
+            - `Disable virus scanning` -> `Enable virus scanning`
+    - [web] Log an event when an account is enabled or disabled.
+    - [web] S/MIME signing now supports RSA and EC private keys in PKCS#1,
+      SEC1, and PKCS#8 formats, and correctly handles leaf-only, out-of-order,
+      and multi-certificate chains.
+    - [web] Global search returns more matching data with improved result
+      display and pagination.
+    - [web] Membership and Forwarding cards on the user profile page now show
+      item count badges.
+    - [sogo] Honor the ActiveSync client's requested sync window size instead
+      of forcing 100 items.
+    - [milter] SMTP notification settings are now written to the milter
+      configuration file, and obsolete SMTP notification fields are removed
+      from `System Settings` after migration.
+    - [iredapd] Restored iRedAPD as an optional component.
+    - [web] Setup and component pages now enforce PHP Support when Roundcube,
+      Adminer, or Z-Push is enabled.
+    - [docker] Use Debian 13 as the base image and add an Ubuntu-based
+      Dockerfile.
+    - [docker] Disable EE self-update in all-in-one container deployments.
+
+- Fixed issues:
+    - [milter] Keep greylisting whitelist records independent when multiple
+      domains resolve to the same IP address, and isolate manual records from
+      automatically managed records.
+    - [milter] Do not mark iRedAPD greylisting whitelist domain migration as
+      complete when the migration fails, so a later run can retry it.
+    - [web] Greylisting whitelist domain search now trims surrounding
+      whitespace, matches case-insensitively, and treats `%`, `_`, and `\`
+      as literal characters instead of SQL LIKE wildcards.
+    - [playbooks] Fixed milter plugin, firewall and iRedMail tips template
+      rendering with gonja v2.10.
+    - [playbooks] Display the playbook version in `iRedMail.tips` as an
+      integer instead of in scientific notation.
+    - [iredapd] Per-user sender identities are no longer rejected by the
+      legacy sender login mismatch plugin.
+    - [web] Mailing list and mail alias selectors on domain and user profile
+      pages now paginate accounts and preserve selections across pages,
+      instead of displaying only the first 50.
+    - [web] Fixed the pagination controls of the mailing list and mail alias
+      membership selectors on the user profile page, so memberships beyond the
+      first 50 can be viewed and selected.
+    - [web] Firewall Rules section and its navigation link on the Server
+      Settings page now render according to whether the Firewall component is
+      enabled, and navigating to the `#firewall-rules` anchor scrolls to the
+      section.
+    - [web] Fixed the whitelist/blacklist tooltip actions on Sent Mails,
+      Received Mails, Quarantined Mails, and SMTP Sessions pages, including
+      the corresponding self-service pages. Quarantine release/delete actions
+      are now shown only for quarantined messages.
+    - [web] Fixed an SQL connection leak while querying the remote MariaDB
+      server version.
+    - [fail2ban] Improved `sshd` jail port detection for non-standard SSH ports.
+    - [amavisd] Reduce child timeout to 280 seconds, slightly shorter than
+      amavisd-milter (300 seconds).
+    - [dovecot] Not set correct user to run indexer.
+      Thanks Kordian Sawikowski for the report.
+    - [dovecot] Disable decoding attachment to text for indexing in Dovecot 2.4.
+      Thanks Kordian Sawikowski for the report.
+    - Dovecot may start before MariaDB in some cases.
+      Thanks Dominic Caputo for the report.
+    - [Ubuntu] Remove the `/etc/logrotate.d/mysql-server` config file previously
+      generated by EE, because Ubuntu ships `/etc/logrotate.d/mariadb` which
+      defines the same log files, and the duplicate config caused logrotate to
+      skip rotating MariaDB logs.
+    - [ad] SOGo cannot connect to an Active Directory server with secure connection.
+    - [ad] Missing Dovecot parameter required for TLS secure connection.
+    - [ad] Mail alias accounts replicated from AD groups now honor the
+      `Show accounts in the global address book on the webmails` setting of the
+      AD account resource, instead of always showing in the webmail address
+      book.
+    - [fail2ban] Fixed handling of banned IP records with country names
+      containing special characters (e.g. `Lao People's Democratic Republic`).
+    - [amavisd] Not set proper max connections in Amavisd-milter config file.
+      Thanks to @marketify.
+    - [web] Fixed mailbox quota enforcement for domain admins.
+    - [openldap] Fixed mailbox quota enforcement when creating or updating mail
+      users.
+    - [web] Saving a domain profile as a domain admin could incorrectly
+      recalculate mailbox and mailing list limits using the alias quota,
+      preventing the admin from creating mail users or mailing lists in managed
+      domains when aliases were not allowed. Mailing list quota checks also
+      used the alias limit instead of the mailing list limit.
+    - [web] A domain admin could not open their own user profile page if their
+      email address belonged to a domain they did not manage (e.g.
+      `admin@a.io` manages only `b.io`).
+    - [web] Clicking `Add domain` on the user profile page did not open modal
+      window for adding domain.
+    - [web] Domain admins could not configure `Disabled mail services` for
+      domains they manage, because the setting was only visible to global
+      admins.
+    - [web] Whitelist/blacklist entries now always resolve to the primary
+      account: alias domains are stored as their primary domain, and
+      per-account alias addresses are stored as their primary address.
+    - [web] A deployment is no longer reported as failed when the iredmail
+      service restarts during deployment: gRPC `Canceled` errors are now
+      treated as successful completion instead of showing an error in the
+      deployment log.
+    - [web] Deployment command execution failures are now displayed in the
+      deployment log, and progress updates no longer trigger a JavaScript
+      error before the first log entry.
+    - [web] Deployment log timings were displayed as garbled text, e.g.
+      `[1Âµs]` instead of `[1µs]`.
+    - The service failed to start when the deployment daemon was slower than
+      the client to come up: the client gave up after about one second and
+      systemd kept restarting it. The retry window is now long enough to cover
+      daemon startup, and the daemon process is reaped on exit.
+    - [api] Unable to set or remove per-user BCC address with the parameters
+      previously shown in API doc.
+    - [autodiscover] Fix the `The Response element in the payload was null` error.
+      Thanks Kevin Bouwknegt for the report.
+    - [web] Domain admins could not access the domain list due to an
+      incorrect permission check.
+    - [amavisd] Correct the value stored in `policy.spam_subject_tag`.
+    - [milter] Restart milter after the server hostname changes.
+    - [web] Correct sender counts in Dashboard `Top Senders`.
+    - [roundcube,sogo] Fixed IMAP/IMAPS selection and connection to follow the
+      IMAP service switches instead of the POP3 switches, including using
+      IMAPS (port 993) when IMAP (port 143) is disabled.
+    - [web] Adding same-domain aliases no longer duplicates existing
+      cross-domain alias addresses for users and mailing lists.
+    - [license] Fix concurrent license status access and improve license
+      check failure and cache error reporting.
+    - [postfix] Do not enable `smtpd_tls_dh1024_param_file` on Debian 13.
+    - [web] Saving a user or domain throttle with 0 (unlimited) no longer
+      leaves the throttle switch disabled until the page is refreshed.
+    - [backup] Restore backup tasks for MariaDB, PostgreSQL, OpenLDAP, and SOGo.
+    - [web] Mail sent to per-user alias addresses on alias domains now appears
+      in Dashboard, Received Mails, and SMTP session statistics.
+    - [web] Adding or editing OpenLDAP or Samba account resources no longer
+      opens the Active Directory dialog.
+    - [nginx] Remove generated PHP configuration when PHP Support is disabled.
+    - [dovecot] Run scheduled FTS index optimization as `vmail` and remove
+      obsolete root cron jobs.
+    - Not remove cron jobs while removing Roundcube component.
+    - [roundcube] Fixed failure to remove Roundcube on PostgreSQL due to
+      remaining privileges on the `vmail.mailbox` table.
+    - [web] Discarding changes on Server Settings and Components pages now
+      refreshes the page to show the currently deployed settings.
+    - Minor web UI tweaks and fixes.
+
+- Updated packages:
+    - [Adminer 6.3.3](https://github.com/vrana/adminer/releases/tag/v6.3.3)
+      upgrades from 6.3.0 and includes upstream security fixes.
+    - Alpine.js 3.17.6
+    - Z-Push 2.7.7
+    - milter v1.9.0
 
 ## v1.8.7, Nov 23, 2026 {: #v1.8.7 }
 

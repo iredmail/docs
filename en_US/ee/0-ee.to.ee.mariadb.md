@@ -1,6 +1,10 @@
-# Migrate iRedMail Enterprise Edition to a new server
+# Migrate iRedMail Enterprise Edition to a new server (MariaDB backend)
 
 [TOC]
+
+!!! attention
+
+    This tutorial is for the MariaDB backend. For other backends, see [PostgreSQL](./ee.to.ee.pgsql.html) and [OpenLDAP](./ee.to.ee.openldap.html).
 
 ## Summary
 
@@ -21,6 +25,7 @@
 
 ## Requirements
 
+- This migration procedure is for the MariaDB backend. For other backends, see [PostgreSQL](./ee.to.ee.pgsql.html) and [OpenLDAP](./ee.to.ee.openldap.html).
 - Both OLD and NEW servers run the same latest EE release.
 - Root access on both servers.
 - `rsync` is installed on both servers.
@@ -32,6 +37,9 @@
 
 ## Before migration
 
+- We recommend practicing the migration on a test server (e.g. a virtual machine)
+  until you are familiar with the procedure and details before performing the
+  real migration.
 - Always back up the OLD server before starting.
 - Perform the migration during a maintenance window. Stop `iredmail` before
   copying EE settings, and stop `nginx`, `postfix` and `dovecot` on the OLD
@@ -90,7 +98,8 @@ Copy exported SQL files to the NEW server:
 rsync -av -e "ssh -p 22" /root/ee-migration/ root@NEW_SERVER:/root/ee-migration/
 ```
 
-Replace `NEW_SERVER` with the hostname or IP address of the NEW server.
+Remember to replace `NEW_SERVER` (hostname or IP address of the NEW server) and
+SSH port `22` with your actual values.
 
 ## Step 4: Import SQL databases on NEW server
 
@@ -130,6 +139,8 @@ to the NEW server.
 rsync -av --numeric-ids --owner --group --perms --times -e "ssh -p 22" \
     /var/vmail/ root@NEW_SERVER:/var/vmail/
 ```
+
+Remember to replace `NEW_SERVER` and SSH port `22` with your actual values.
 
 This copies mailboxes and other application data such as Sieve rules and mlmmj
 data. EE creates system accounts with fixed UIDs and GIDs, so even different
@@ -173,6 +184,8 @@ rsync -av --numeric-ids --owner --group --perms --times -e "ssh -p 22" \
     /opt/iredmail/ root@NEW_SERVER:/opt/iredmail/
 ```
 
+Remember to replace `NEW_SERVER` and SSH port `22` with your actual values.
+
 ## Step 7: Stop OLD mail services and sync new emails
 
 Run commands below as `root` on the OLD server. The `iredmail` service was already
@@ -199,6 +212,8 @@ systemctl stop nginx postfix dovecot
 rsync -av --numeric-ids --owner --group --perms --times --delete -e "ssh -p 22" \
     /var/vmail/ root@NEW_SERVER:/var/vmail/
 ```
+
+Remember to replace `NEW_SERVER` and SSH port `22` with your actual values.
 
 ## Step 8: Reload settings and re-perform full deployment
 
