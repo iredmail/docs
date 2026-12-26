@@ -2,7 +2,7 @@
 
 | Version | Release Date ||
 |---|---|---|
-| [v1.9.0](#v1.9.0) | 2026-12-25 | Security fixes: Golang v1.27.5, Adminer 6.3.3, and multiple security hardening fixes. |
+| [v1.9.0](#v1.9.0) | 2026-12-25 | Security fixes: Golang v1.27.5, Adminer 6.3.4, and multiple security hardening fixes. |
 | [v1.8.7](#v1.8.7) | 2026-11-23 | Security fixes: Roundcube v1.7.7, Golang v1.27.4. |
 | [v1.8.6](#v1.8.6) | 2026-11-09 | Security fixes: Roundcube v1.7.6, SOGo 5.12.13, Golang v1.27.3. |
 | [v1.8.5](#v1.8.5) | 2026-10-19 | Roundcube 1.7.5 security fix. |
@@ -56,7 +56,7 @@
 - Built with Golang v1.27.5, which includes security fixes in the standard
   library. See <https://go.dev/doc/devel/release#go1.27.5> for details.
 - Security fixes:
-    - Update Adminer (6.3.3).
+    - Update Adminer (6.3.4).
     - [web] Hardened session handling to prevent session fixation.
     - [web] Improved permission checks for domain ownership verification and
       alias migration.
@@ -300,7 +300,7 @@
     - Minor web UI tweaks and fixes.
 
 - Updated packages:
-    - [Adminer 6.3.3](https://github.com/vrana/adminer/releases/tag/v6.3.3)
+    - [Adminer 6.3.4](https://github.com/vrana/adminer/releases/tag/v6.3.4)
       upgrades from 6.3.0 and includes upstream security fixes.
     - Alpine.js 3.17.6
     - Z-Push 2.7.7
