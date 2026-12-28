@@ -505,7 +505,43 @@
   upgrades from 6.3.0 and includes upstream security fixes.</li>
 <li>Alpine.js 3.17.6</li>
 <li>Z-Push 2.7.7</li>
-<li>milter v1.9.0</li>
+<li>milter v1.9.0:<ul>
+<li>New plugin: <code>reject_sender_login_mismatch</code>, enabled by default. It replaces
+  iRedAPD plugin <code>reject_null_sender</code> and <code>reject_sender_login_mismatch</code>.<ul>
+<li>For smtp authenticated senders, an authenticated user is allowed to send
+  email as:<ul>
+<li>the user's own address and its per-user alias addresses;</li>
+<li>addresses explicitly authorized in the <code>authorized_senders</code> table
+  (SQL backends) or the <code>authorizedSender</code> attribute (OpenLDAP).</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><code>throttle</code> plugin now sends a notification email to <code>root@&lt;server hostname&gt;</code>
+  when a throttle limit is exceeded.<ul>
+<li>Only one notification email is sent for the affected account and the
+  same throttle rule within one throttle period.</li>
+</ul>
+</li>
+<li>Supports non-SMTP sessions (<code>non_smtpd_milters</code>).</li>
+<li>SQL schema v8:<ul>
+<li>New column <code>greylisting_whitelists.source_domain</code>.</li>
+<li>Include <code>source_domain</code> in the <code>greylisting_whitelists</code> unique index so
+  multiple domains can share the same IP address or network independently.</li>
+<li>New table <code>greylisting_whitelist_domains</code>.</li>
+</ul>
+</li>
+<li>Improve stability by recovering from milter session panics and logging the error.</li>
+<li>Update dependent packages and rebuild with Golang v1.27.5.</li>
+<li>Fixed issues:<ul>
+<li>Prefer the DKIM key of the domain in the <code>From:</code> header for delegated
+  sender identities to keep DKIM aligned with DMARC. The SMTP envelope
+  sender (<code>MAIL FROM</code>) domain is no longer used for DKIM key
+  selection. (<a href="https://github.com/iredmail/milter/issues/183">milter#183</a>)</li>
+</ul>
+</li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
