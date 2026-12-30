@@ -15,6 +15,7 @@
 
 - Nov 27, 2026: initial publish.
 - Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.
+- Dec 30, 2026: restrict Dovecot config and backup file permissions.
 - Dec 30, 2026: update iRedAPD, iRedAdmin, netdata and mlmmjadmin.
 
 ## General (All backends should apply these changes)
@@ -65,6 +66,7 @@ modifying (on FreeBSD and OpenBSD, replace `/etc/dovecot` by
 
 ```
 cp /etc/dovecot/dovecot.conf{,.bak}
+chmod 0600 /etc/dovecot/dovecot.conf.bak
 ```
 
 #### Update `auth-master` (all Dovecot versions)
@@ -102,6 +104,30 @@ systemctl restart dovecot
 
 On FreeBSD, run `service dovecot restart` instead. On OpenBSD, run
 `rcctl restart dovecot`.
+
+### [SECURITY] Restrict Dovecot config and backup file permissions
+
+With Dovecot 2.4, `dovecot.conf` contains the password of SQL user
+`vmailadmin` (or `iredadmin` with the OpenLDAP backend) and the LDAP bind
+password. The file must not be readable by other local users.
+
+Set its owner and group to `root:vmail` and mode to `0640`. The `vmail` group
+needs read access because Postfix runs the Dovecot LDA as the `vmail` user.
+Also restrict all backup copies of this file to mode `0600`.
+
+On FreeBSD and OpenBSD, replace `/etc/dovecot` by `/usr/local/etc/dovecot` in
+these commands:
+
+```
+chown root:vmail /etc/dovecot/dovecot.conf
+chmod 0640 /etc/dovecot/dovecot.conf
+
+for file in /etc/dovecot/dovecot.conf.*; do
+    [ -f "${file}" ] && chmod 0600 "${file}"
+done
+```
+
+Run `doveconf -n` as root afterwards to verify that Dovecot can read the config.
 
 ### [SECURITY] Fix Nginx config files for Roundcube webmail
 

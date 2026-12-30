@@ -38,6 +38,7 @@
 <li><a href="#update-imap-master-dovecot-24-only">Update imap-master (Dovecot 2.4 only)</a></li>
 </ul>
 </li>
+<li><a href="#security-restrict-dovecot-config-and-backup-file-permissions">[SECURITY] Restrict Dovecot config and backup file permissions</a></li>
 <li><a href="#security-fix-nginx-config-files-for-roundcube-webmail">[SECURITY] Fix Nginx config files for Roundcube webmail</a><ul>
 <li><a href="#update-etcnginxtemplatesroundcubetmpl">Update /etc/nginx/templates/roundcube.tmpl</a></li>
 <li><a href="#update-etcnginxtemplatesroundcube-subdomaintmpl">Update /etc/nginx/templates/roundcube-subdomain.tmpl</a></li>
@@ -57,6 +58,7 @@
 <ul>
 <li>Nov 27, 2026: initial publish.</li>
 <li>Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.</li>
+<li>Dec 30, 2026: restrict Dovecot config and backup file permissions.</li>
 <li>Dec 30, 2026: update iRedAPD, iRedAdmin, netdata and mlmmjadmin.</li>
 </ul>
 <h2 id="general-all-backends-should-apply-these-changes">General (All backends should apply these changes)</h2>
@@ -91,6 +93,7 @@ sockets. Please restrict them to the intended service accounts:</p>
 modifying (on FreeBSD and OpenBSD, replace <code>/etc/dovecot</code> by
 <code>/usr/local/etc/dovecot</code> in this command):</p>
 <pre><code>cp /etc/dovecot/dovecot.conf{,.bak}
+chmod 0600 /etc/dovecot/dovecot.conf.bak
 </code></pre>
 <h4 id="update-auth-master-all-dovecot-versions">Update <code>auth-master</code> (all Dovecot versions)</h4>
 <p>Find the <code>unix_listener auth-master</code> block in <code>service auth</code> and set its mode
@@ -116,6 +119,23 @@ systemctl restart dovecot
 </code></pre>
 <p>On FreeBSD, run <code>service dovecot restart</code> instead. On OpenBSD, run
 <code>rcctl restart dovecot</code>.</p>
+<h3 id="security-restrict-dovecot-config-and-backup-file-permissions">[SECURITY] Restrict Dovecot config and backup file permissions</h3>
+<p>With Dovecot 2.4, <code>dovecot.conf</code> contains the password of SQL user
+<code>vmailadmin</code> (or <code>iredadmin</code> with the OpenLDAP backend) and the LDAP bind
+password. The file must not be readable by other local users.</p>
+<p>Set its owner and group to <code>root:vmail</code> and mode to <code>0640</code>. The <code>vmail</code> group
+needs read access because Postfix runs the Dovecot LDA as the <code>vmail</code> user.
+Also restrict all backup copies of this file to mode <code>0600</code>.</p>
+<p>On FreeBSD and OpenBSD, replace <code>/etc/dovecot</code> by <code>/usr/local/etc/dovecot</code> in
+these commands:</p>
+<pre><code>chown root:vmail /etc/dovecot/dovecot.conf
+chmod 0640 /etc/dovecot/dovecot.conf
+
+for file in /etc/dovecot/dovecot.conf.*; do
+    [ -f &quot;${file}&quot; ] &amp;&amp; chmod 0600 &quot;${file}&quot;
+done
+</code></pre>
+<p>Run <code>doveconf -n</code> as root afterwards to verify that Dovecot can read the config.</p>
 <h3 id="security-fix-nginx-config-files-for-roundcube-webmail">[SECURITY] Fix Nginx config files for Roundcube webmail</h3>
 <p>Nginx config files shipped in iRedMail 1.8.11 and earlier releases allow
 clients to download arbitrary files (including PHP source code) under
