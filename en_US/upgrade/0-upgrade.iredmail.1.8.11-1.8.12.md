@@ -15,6 +15,7 @@
 
 - Nov 27, 2026: initial publish.
 - Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.
+- Dec 30, 2026: update iRedAPD, iRedAdmin, netdata and mlmmjadmin.
 
 ## General (All backends should apply these changes)
 
@@ -27,6 +28,26 @@ so that you can know which version of iRedMail you're running. For example:
 ```
 1.8.12
 ```
+
+### Upgrade iRedAPD (Postfix policy server) to the latest stable release (6.8)
+
+Please follow below tutorial to upgrade iRedAPD to the latest stable release:
+[Upgrade iRedAPD to the latest stable release](./upgrade.iredapd.html)
+
+### Upgrade mlmmjadmin to the latest stable release (3.7)
+
+Please follow below tutorial to upgrade mlmmjadmin to the latest stable release:
+[Upgrade mlmmjadmin to the latest stable release](./upgrade.mlmmjadmin.html)
+
+### Upgrade iRedAdmin (open source edition) to the latest stable release (2.9)
+
+Please follow below tutorial to upgrade iRedAdmin to the latest stable release:
+[Upgrade iRedAdmin to the latest stable release](./migrate.or.upgrade.iredadmin.html).
+
+### Upgrade netdata to the latest stable release (v2.13.2)
+
+If you have netdata installed, you can upgrade it by following this tutorial:
+[Upgrade netdata](./upgrade.netdata.html).
 
 ### [SECURITY] Restrict Dovecot master socket permissions
 
