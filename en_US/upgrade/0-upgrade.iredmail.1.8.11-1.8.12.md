@@ -33,7 +33,7 @@ so that you can know which version of iRedMail you're running. For example:
 
 !!! warning "Security update"
 
-    iRedAPD 6.7 fixes one CRITICAL SQL injection vulnerability. Please upgrade
+    iRedAPD 6.8 fixes one CRITICAL SQL injection vulnerability. Please upgrade
     as soon as possible.
 
 Please follow below tutorial to upgrade iRedAPD to the latest stable release:
