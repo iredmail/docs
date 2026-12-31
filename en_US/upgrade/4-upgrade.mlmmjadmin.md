@@ -31,9 +31,9 @@
 
 ```
 cd /root/
-wget https://github.com/iredmail/mlmmjadmin/archive/3.6.2.tar.gz
-tar zxf 3.6.2.tar.gz
-cd mlmmjadmin-3.6.2/tools/
+wget https://github.com/iredmail/mlmmjadmin/archive/3.8.tar.gz
+tar zxf 3.8.tar.gz
+cd mlmmjadmin-3.8/tools/
 bash upgrade_mlmmjadmin.sh
 ```
 
