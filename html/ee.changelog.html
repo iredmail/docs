@@ -26,6 +26,11 @@
 </thead>
 <tbody>
 <tr>
+<td><a href="#v1.9.1">v1.9.1</a></td>
+<td>2026-12-31</td>
+<td>Security fixes: iRedAPD 6.8, milter v1.9.1, SOGo v5.12.15.</td>
+</tr>
+<tr>
 <td><a href="#v1.9.0">v1.9.0</a></td>
 <td>2026-12-25</td>
 <td>Security fixes: Golang v1.27.5, Adminer 6.3.4, and multiple security hardening fixes.</td>
@@ -214,6 +219,42 @@
 <li><a href="./ee.to.ee.mariadb.html">MariaDB backend</a></li>
 <li><a href="./ee.to.ee.pgsql.html">PostgreSQL backend</a></li>
 <li><a href="./ee.to.ee.openldap.html">OpenLDAP backend</a>.</li>
+</ul>
+</li>
+</ul>
+<h2 id="v1.9.1">v1.9.1, Dec 31, 2026</h2>
+<ul>
+<li>
+<p>Improvements:</p>
+<ul>
+<li>[web] Allow a local part without a domain as the notification SMTP username.
+  Thanks to Giorgio Monticelli for the report.</li>
+</ul>
+</li>
+<li>
+<p>Fixed issues:</p>
+<ul>
+<li>Duplicate logrotate config file for MariaDB on Debian.
+  Thanks to Marc Adank for the report.</li>
+<li>[web] Properly encode email addresses in URL path and query parameters on
+  account, activity, quarantine, and self-service pages.</li>
+<li>[openldap] Strip leading and trailing whitespace from LDAP bind password
+  files to avoid authentication failures caused by trailing newlines.
+  Thanks to SWAMP for the report.</li>
+<li>[dovecot] Improper systemd service file causes stopping Dovecot when
+  MariaDB, PostgreSQL, or OpenLDAP is stopped or upgraded.
+  Thanks to Giorgio Monticelli for the report.</li>
+</ul>
+</li>
+<li>
+<p>Updated packages:</p>
+<ul>
+<li>iRedAPD 6.8. Fixes one CRITICAL security vulnerability. Thanks to
+  Sam Wallace (thecasual@GitHub) for the report and tests.</li>
+<li>milter v1.9.1:<ul>
+<li>Update dependent packages which address security vulnerabilities.</li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>

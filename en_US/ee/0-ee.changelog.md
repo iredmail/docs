@@ -2,6 +2,7 @@
 
 | Version | Release Date ||
 |---|---|---|
+| [v1.9.1](#v1.9.1) | 2026-12-31 | Security fixes: iRedAPD 6.8, milter v1.9.1, SOGo v5.12.15. |
 | [v1.9.0](#v1.9.0) | 2026-12-25 | Security fixes: Golang v1.27.5, Adminer 6.3.4, and multiple security hardening fixes. |
 | [v1.8.7](#v1.8.7) | 2026-11-23 | Security fixes: Roundcube v1.7.7, Golang v1.27.4. |
 | [v1.8.6](#v1.8.6) | 2026-11-09 | Security fixes: Roundcube v1.7.6, SOGo 5.12.13, Golang v1.27.3. |
@@ -50,6 +51,30 @@
     - [MariaDB backend](./ee.to.ee.mariadb.html)
     - [PostgreSQL backend](./ee.to.ee.pgsql.html)
     - [OpenLDAP backend](./ee.to.ee.openldap.html).
+
+## v1.9.1, Dec 31, 2026 {: #v1.9.1 }
+
+- Improvements:
+    - [web] Allow a local part without a domain as the notification SMTP username.
+      Thanks to Giorgio Monticelli for the report.
+
+- Fixed issues:
+    - Duplicate logrotate config file for MariaDB on Debian.
+      Thanks to Marc Adank for the report.
+    - [web] Properly encode email addresses in URL path and query parameters on
+      account, activity, quarantine, and self-service pages.
+    - [openldap] Strip leading and trailing whitespace from LDAP bind password
+      files to avoid authentication failures caused by trailing newlines.
+      Thanks to SWAMP for the report.
+    - [dovecot] Improper systemd service file causes stopping Dovecot when
+      MariaDB, PostgreSQL, or OpenLDAP is stopped or upgraded.
+      Thanks to Giorgio Monticelli for the report.
+
+- Updated packages:
+    - iRedAPD 6.8. Fixes one CRITICAL security vulnerability. Thanks to
+      Sam Wallace (thecasual@GitHub) for the report and tests.
+    - milter v1.9.1:
+        - Update dependent packages which address security vulnerabilities.
 
 ## v1.9.0, Dec 25, 2026 {: #v1.9.0 }
 
