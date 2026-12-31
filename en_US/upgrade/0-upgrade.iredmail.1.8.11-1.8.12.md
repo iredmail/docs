@@ -14,9 +14,8 @@
 ## ChangeLog
 
 - Nov 27, 2026: initial publish.
-- Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.
-- Dec 30, 2026: restrict Dovecot config and backup file permissions.
 - Dec 30, 2026: update iRedAPD, iRedAdmin, netdata and mlmmjadmin.
+- Dec 31, 2026: mention the CRITICAL security vulnerability fixed in iRedAPD 6.8.
 
 ## General (All backends should apply these changes)
 
@@ -31,6 +30,11 @@ so that you can know which version of iRedMail you're running. For example:
 ```
 
 ### Upgrade iRedAPD (Postfix policy server) to the latest stable release (6.8)
+
+!!! warning "Security update"
+
+    iRedAPD 6.7 fixes one CRITICAL SQL injection vulnerability. Please upgrade
+    as soon as possible.
 
 Please follow below tutorial to upgrade iRedAPD to the latest stable release:
 [Upgrade iRedAPD to the latest stable release](./upgrade.iredapd.html)
@@ -49,85 +53,6 @@ Please follow below tutorial to upgrade iRedAdmin to the latest stable release:
 
 If you have netdata installed, you can upgrade it by following this tutorial:
 [Upgrade netdata](./upgrade.netdata.html).
-
-### [SECURITY] Restrict Dovecot master socket permissions
-
-iRedMail 1.8.11 and earlier ship world-writable (`0666`) Dovecot master
-sockets. Please restrict them to the intended service accounts:
-
-- `auth-master`: `vmail:vmail 0660`, for both Dovecot 2.3 and 2.4.
-- `imap-master`: `dovecot:dovecot 0600`, for Dovecot 2.4 only. This is a
-  trusted file-descriptor passing interface used by `imap-hibernate`.
-
-The Dovecot config file is `/etc/dovecot/dovecot.conf` on Linux, and
-`/usr/local/etc/dovecot/dovecot.conf` on FreeBSD and OpenBSD. Back it up before
-modifying (on FreeBSD and OpenBSD, replace `/etc/dovecot` by
-`/usr/local/etc/dovecot` in this command):
-
-```
-cp /etc/dovecot/dovecot.conf{,.bak}
-chmod 0600 /etc/dovecot/dovecot.conf.bak
-```
-
-#### Update `auth-master` (all Dovecot versions)
-
-Find the `unix_listener auth-master` block in `service auth` and set its mode
-to `0660`:
-
-```
-unix_listener auth-master {
-    user = vmail
-    group = vmail
-    mode = 0660
-}
-```
-
-#### Update `imap-master` (Dovecot 2.4 only)
-
-Find the `unix_listener imap-master` block in `service imap` and update its
-owner, group, and mode:
-
-```
-unix_listener imap-master {
-    user = dovecot
-    group = dovecot
-    mode = 0600
-}
-```
-
-Validate the Dovecot config and restart the service:
-
-```
-doveconf -n
-systemctl restart dovecot
-```
-
-On FreeBSD, run `service dovecot restart` instead. On OpenBSD, run
-`rcctl restart dovecot`.
-
-### [SECURITY] Restrict Dovecot config and backup file permissions
-
-With Dovecot 2.4, `dovecot.conf` contains the password of SQL user
-`vmailadmin` (or `iredadmin` with the OpenLDAP backend) and the LDAP bind
-password. The file must not be readable by other local users.
-
-Set its owner and group to `root:vmail` and mode to `0640`. The `vmail` group
-needs read access because Postfix runs the Dovecot LDA as the `vmail` user.
-Also restrict all backup copies of this file to mode `0600`.
-
-On FreeBSD and OpenBSD, replace `/etc/dovecot` by `/usr/local/etc/dovecot` in
-these commands:
-
-```
-chown root:vmail /etc/dovecot/dovecot.conf
-chmod 0640 /etc/dovecot/dovecot.conf
-
-for file in /etc/dovecot/dovecot.conf.*; do
-    [ -f "${file}" ] && chmod 0600 "${file}"
-done
-```
-
-Run `doveconf -n` as root afterwards to verify that Dovecot can read the config.
 
 ### [SECURITY] Fix Nginx config files for Roundcube webmail
 

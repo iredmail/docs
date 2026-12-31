@@ -33,12 +33,6 @@
 <li><a href="#upgrade-mlmmjadmin-to-the-latest-stable-release-37">Upgrade mlmmjadmin to the latest stable release (3.7)</a></li>
 <li><a href="#upgrade-iredadmin-open-source-edition-to-the-latest-stable-release-29">Upgrade iRedAdmin (open source edition) to the latest stable release (2.9)</a></li>
 <li><a href="#upgrade-netdata-to-the-latest-stable-release-v2132">Upgrade netdata to the latest stable release (v2.13.2)</a></li>
-<li><a href="#security-restrict-dovecot-master-socket-permissions">[SECURITY] Restrict Dovecot master socket permissions</a><ul>
-<li><a href="#update-auth-master-all-dovecot-versions">Update auth-master (all Dovecot versions)</a></li>
-<li><a href="#update-imap-master-dovecot-24-only">Update imap-master (Dovecot 2.4 only)</a></li>
-</ul>
-</li>
-<li><a href="#security-restrict-dovecot-config-and-backup-file-permissions">[SECURITY] Restrict Dovecot config and backup file permissions</a></li>
 <li><a href="#security-fix-nginx-config-files-for-roundcube-webmail">[SECURITY] Fix Nginx config files for Roundcube webmail</a><ul>
 <li><a href="#update-etcnginxtemplatesroundcubetmpl">Update /etc/nginx/templates/roundcube.tmpl</a></li>
 <li><a href="#update-etcnginxtemplatesroundcube-subdomaintmpl">Update /etc/nginx/templates/roundcube-subdomain.tmpl</a></li>
@@ -57,9 +51,8 @@
 <h2 id="changelog">ChangeLog</h2>
 <ul>
 <li>Nov 27, 2026: initial publish.</li>
-<li>Dec 16, 2026: restrict Dovecot master socket permissions. Reported by Muhammad Subhan.</li>
-<li>Dec 30, 2026: restrict Dovecot config and backup file permissions.</li>
 <li>Dec 30, 2026: update iRedAPD, iRedAdmin, netdata and mlmmjadmin.</li>
+<li>Dec 31, 2026: mention the CRITICAL security vulnerability fixed in iRedAPD 6.8.</li>
 </ul>
 <h2 id="general-all-backends-should-apply-these-changes">General (All backends should apply these changes)</h2>
 <h3 id="update-etciredmail-release-with-new-iredmail-version-number">Update <code>/etc/iredmail-release</code> with new iRedMail version number</h3>
@@ -69,6 +62,11 @@ so that you can know which version of iRedMail you're running. For example:</p>
 <pre><code>1.8.12
 </code></pre>
 <h3 id="upgrade-iredapd-postfix-policy-server-to-the-latest-stable-release-68">Upgrade iRedAPD (Postfix policy server) to the latest stable release (6.8)</h3>
+<div class="admonition warning">
+<p class="admonition-title">Security update</p>
+<p>iRedAPD 6.7 fixes one CRITICAL SQL injection vulnerability. Please upgrade
+as soon as possible.</p>
+</div>
 <p>Please follow below tutorial to upgrade iRedAPD to the latest stable release:
 <a href="./upgrade.iredapd.html">Upgrade iRedAPD to the latest stable release</a></p>
 <h3 id="upgrade-mlmmjadmin-to-the-latest-stable-release-37">Upgrade mlmmjadmin to the latest stable release (3.7)</h3>
@@ -80,62 +78,6 @@ so that you can know which version of iRedMail you're running. For example:</p>
 <h3 id="upgrade-netdata-to-the-latest-stable-release-v2132">Upgrade netdata to the latest stable release (v2.13.2)</h3>
 <p>If you have netdata installed, you can upgrade it by following this tutorial:
 <a href="./upgrade.netdata.html">Upgrade netdata</a>.</p>
-<h3 id="security-restrict-dovecot-master-socket-permissions">[SECURITY] Restrict Dovecot master socket permissions</h3>
-<p>iRedMail 1.8.11 and earlier ship world-writable (<code>0666</code>) Dovecot master
-sockets. Please restrict them to the intended service accounts:</p>
-<ul>
-<li><code>auth-master</code>: <code>vmail:vmail 0660</code>, for both Dovecot 2.3 and 2.4.</li>
-<li><code>imap-master</code>: <code>dovecot:dovecot 0600</code>, for Dovecot 2.4 only. This is a
-  trusted file-descriptor passing interface used by <code>imap-hibernate</code>.</li>
-</ul>
-<p>The Dovecot config file is <code>/etc/dovecot/dovecot.conf</code> on Linux, and
-<code>/usr/local/etc/dovecot/dovecot.conf</code> on FreeBSD and OpenBSD. Back it up before
-modifying (on FreeBSD and OpenBSD, replace <code>/etc/dovecot</code> by
-<code>/usr/local/etc/dovecot</code> in this command):</p>
-<pre><code>cp /etc/dovecot/dovecot.conf{,.bak}
-chmod 0600 /etc/dovecot/dovecot.conf.bak
-</code></pre>
-<h4 id="update-auth-master-all-dovecot-versions">Update <code>auth-master</code> (all Dovecot versions)</h4>
-<p>Find the <code>unix_listener auth-master</code> block in <code>service auth</code> and set its mode
-to <code>0660</code>:</p>
-<pre><code>unix_listener auth-master {
-    user = vmail
-    group = vmail
-    mode = 0660
-}
-</code></pre>
-<h4 id="update-imap-master-dovecot-24-only">Update <code>imap-master</code> (Dovecot 2.4 only)</h4>
-<p>Find the <code>unix_listener imap-master</code> block in <code>service imap</code> and update its
-owner, group, and mode:</p>
-<pre><code>unix_listener imap-master {
-    user = dovecot
-    group = dovecot
-    mode = 0600
-}
-</code></pre>
-<p>Validate the Dovecot config and restart the service:</p>
-<pre><code>doveconf -n
-systemctl restart dovecot
-</code></pre>
-<p>On FreeBSD, run <code>service dovecot restart</code> instead. On OpenBSD, run
-<code>rcctl restart dovecot</code>.</p>
-<h3 id="security-restrict-dovecot-config-and-backup-file-permissions">[SECURITY] Restrict Dovecot config and backup file permissions</h3>
-<p>With Dovecot 2.4, <code>dovecot.conf</code> contains the password of SQL user
-<code>vmailadmin</code> (or <code>iredadmin</code> with the OpenLDAP backend) and the LDAP bind
-password. The file must not be readable by other local users.</p>
-<p>Set its owner and group to <code>root:vmail</code> and mode to <code>0640</code>. The <code>vmail</code> group
-needs read access because Postfix runs the Dovecot LDA as the <code>vmail</code> user.
-Also restrict all backup copies of this file to mode <code>0600</code>.</p>
-<p>On FreeBSD and OpenBSD, replace <code>/etc/dovecot</code> by <code>/usr/local/etc/dovecot</code> in
-these commands:</p>
-<pre><code>chown root:vmail /etc/dovecot/dovecot.conf
-chmod 0640 /etc/dovecot/dovecot.conf
-
-for file in /etc/dovecot/dovecot.conf.*; do
-    [ -f &quot;${file}&quot; ] &amp;&amp; chmod 0600 &quot;${file}&quot;
-done
-</code></pre>
-<p>Run <code>doveconf -n</code> as root afterwards to verify that Dovecot can read the config.</p>
 <h3 id="security-fix-nginx-config-files-for-roundcube-webmail">[SECURITY] Fix Nginx config files for Roundcube webmail</h3>
 <p>Nginx config files shipped in iRedMail 1.8.11 and earlier releases allow
 clients to download arbitrary files (including PHP source code) under
