@@ -16,6 +16,8 @@
 - Nov 27, 2026: initial publish.
 - Dec 30, 2026: update iRedAPD, iRedAdmin, netdata and mlmmjadmin.
 - Dec 31, 2026: mention the CRITICAL security vulnerability fixed in iRedAPD 6.8.
+- Jan 2, 2027: add SOGo security upgrade instructions.
+- Jan 2, 2027: update mlmmjadmin to 3.8 and iRedAdmin to 3.0.
 
 ## General (All backends should apply these changes)
 
@@ -39,12 +41,12 @@ so that you can know which version of iRedMail you're running. For example:
 Please follow below tutorial to upgrade iRedAPD to the latest stable release:
 [Upgrade iRedAPD to the latest stable release](./upgrade.iredapd.html)
 
-### Upgrade mlmmjadmin to the latest stable release (3.7)
+### Upgrade mlmmjadmin to the latest stable release (3.8)
 
 Please follow below tutorial to upgrade mlmmjadmin to the latest stable release:
 [Upgrade mlmmjadmin to the latest stable release](./upgrade.mlmmjadmin.html)
 
-### Upgrade iRedAdmin (open source edition) to the latest stable release (2.9)
+### Upgrade iRedAdmin (open source edition) to the latest stable release (3.0)
 
 Please follow below tutorial to upgrade iRedAdmin to the latest stable release:
 [Upgrade iRedAdmin to the latest stable release](./migrate.or.upgrade.iredadmin.html).
@@ -53,6 +55,38 @@ Please follow below tutorial to upgrade iRedAdmin to the latest stable release:
 
 If you have netdata installed, you can upgrade it by following this tutorial:
 [Upgrade netdata](./upgrade.netdata.html).
+
+### [SECURITY] Upgrade SOGo to the latest stable release (5.12.15)
+
+!!! warning "Security update"
+
+    SOGo 5.12.15 fixes several critical security vulnerabilities, including an
+    actively exploited unauthenticated file-read vulnerability
+    (CVE-2026-160795) that could allow an attacker to read files on the server,
+    including `sogo.conf` and files containing credentials such as Dovecot
+    master users. Please upgrade as soon as possible.
+
+If SOGo is installed, please upgrade SOGo and SOPE packages to the latest
+stable release.
+
+On Red Hat family OS:
+
+```
+dnf update
+```
+
+On Debian/Ubuntu:
+
+```
+apt update && apt upgrade
+```
+
+Updating does not change credentials that may already have been stolen. Please
+review the release notes and security advisory below, and rotate any
+credentials that may have been exposed:
+
+- [SOGo 5.12.15 release notes](https://github.com/Alinto/sogo/releases/tag/SOGo-5.12.15)
+- [SOGo security advisory GHSA-q32f-prv7-wr9v](https://github.com/Alinto/sogo/security/advisories/GHSA-q32f-prv7-wr9v)
 
 ### [SECURITY] Fix Nginx config files for Roundcube webmail
 

@@ -1,9 +1,5 @@
 # Fixes you need after upgrading Debian from 12 to 13 (trixie)
 
-!!! warning
-
-    This is still a DRAFT document, it may miss some other important changes.
-
 !!! attention
 
     This tutorial is applicable for iRedMail open source edition, if you're
